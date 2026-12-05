@@ -1,4 +1,4 @@
-package com.innowise.authService.model.dto;
+package com.innowise.authService.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
