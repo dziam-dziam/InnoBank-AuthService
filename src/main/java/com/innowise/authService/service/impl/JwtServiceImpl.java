@@ -2,7 +2,7 @@ package com.innowise.authService.service.impl;
 
 import com.innowise.authService.config.JwtProperties;
 import com.innowise.authService.model.Role;
-import com.innowise.authService.service.JWTService;
+import com.innowise.authService.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.util.Date;
 
 @Service
-public class JwtServiceImpl implements JWTService {
+public class JwtServiceImpl implements JwtService {
 
     private final SecretKey key;
     private final Duration accessExpiration;

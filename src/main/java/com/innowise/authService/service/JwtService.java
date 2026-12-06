@@ -3,7 +3,7 @@ package com.innowise.authService.service;
 import com.innowise.authService.model.Role;
 import io.jsonwebtoken.Claims;
 
-public interface JWTService {
+public interface JwtService {
 
     String ROLE_CLAIM = "role";
     String TYPE_CLAIM = "type";
