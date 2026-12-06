@@ -1,4 +1,7 @@
 package com.innowise.authService.model.dto;
 
-public class ValidateRequest {
+import jakarta.validation.constraints.NotBlank;
+
+public record ValidateRequest(
+        @NotBlank String token) {
 }
