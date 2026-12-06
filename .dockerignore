@@ -1,0 +1,11 @@
+target/
+.idea/
+.git/
+.mvn/
+mvnw
+mvnw.cmd
+*.iml
+.env
+.env.*
+HELP.md
+CLAUDE.md
