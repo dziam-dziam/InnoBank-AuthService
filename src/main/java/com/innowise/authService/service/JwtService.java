@@ -5,6 +5,7 @@ import io.jsonwebtoken.Claims;
 
 public interface JwtService {
 
+    String KEY_ID = "auth-key-1";
     String ROLE_CLAIM = "role";
     String TYPE_CLAIM = "type";
     String ACCESS_TYPE = "access";

@@ -6,11 +6,11 @@ import com.innowise.authService.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.stereotype.Service;
 
-import javax.crypto.SecretKey;
+import java.security.KeyPair;
+import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -18,12 +18,14 @@ import java.util.Date;
 @Service
 public class JwtServiceImpl implements JwtService {
 
-    private final SecretKey key;
+    private final PrivateKey privateKey;
+    private final PublicKey publicKey;
     private final Duration accessExpiration;
     private final Duration refreshExpiration;
 
-    public JwtServiceImpl(JwtProperties properties) {
-        this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(properties.secret()));
+    public JwtServiceImpl(JwtProperties properties, KeyPair keyPair) {
+        this.privateKey = keyPair.getPrivate();
+        this.publicKey = keyPair.getPublic();
         this.accessExpiration = properties.accessExpiration();
         this.refreshExpiration = properties.refreshExpiration();
     }
@@ -41,7 +43,7 @@ public class JwtServiceImpl implements JwtService {
     @Override
     public Claims parse(String token) {
         return Jwts.parser()
-                .verifyWith(key)
+                .verifyWith(publicKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
@@ -60,12 +62,13 @@ public class JwtServiceImpl implements JwtService {
     private String buildToken(Long userId, Role role, String type, Duration ttl) {
         Instant now = Instant.now();
         return Jwts.builder()
+                .header().keyId(KEY_ID).and()
                 .subject(userId.toString())
                 .claim(ROLE_CLAIM, role.name())
                 .claim(TYPE_CLAIM, type)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(ttl)))
-                .signWith(key)
+                .signWith(privateKey, Jwts.SIG.RS256)
                 .compact();
     }
 }
