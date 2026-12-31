@@ -5,12 +5,15 @@ import com.innowise.authService.model.Role;
 import com.innowise.authService.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwsHeader;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.SignatureException;
 import org.junit.jupiter.api.Test;
 
-import java.security.SecureRandom;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
-import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -22,9 +25,9 @@ class JwtServiceImplTest {
     private static final Duration ACCESS_TTL = Duration.ofMinutes(15);
     private static final Duration REFRESH_TTL = Duration.ofDays(7);
 
-    private final String secret = randomSecret();
+    private final KeyPair keyPair = generateKeyPair();
     private final JwtServiceImpl jwtService = new JwtServiceImpl(
-            new JwtProperties(secret, ACCESS_TTL, REFRESH_TTL));
+            new JwtProperties(ACCESS_TTL, REFRESH_TTL), keyPair);
 
     @Test
     void generateAccessToken_containsUserIdRoleAndAccessType() {
@@ -49,6 +52,20 @@ class JwtServiceImplTest {
     }
 
     @Test
+    void token_isSignedWithRs256AndHasKeyId() {
+        String token = jwtService.generateAccessToken(42L, Role.USER);
+
+        JwsHeader header = Jwts.parser()
+                .verifyWith(keyPair.getPublic())
+                .build()
+                .parseSignedClaims(token)
+                .getHeader();
+
+        assertEquals("RS256", header.getAlgorithm());
+        assertEquals(JwtService.KEY_ID, header.getKeyId());
+    }
+
+    @Test
     void isValid_returnsTrueForFreshToken() {
         String token = jwtService.generateAccessToken(42L, Role.USER);
 
@@ -58,7 +75,7 @@ class JwtServiceImplTest {
     @Test
     void expiredToken_isRejected() {
         JwtServiceImpl expiringService = new JwtServiceImpl(
-                new JwtProperties(secret, Duration.ofSeconds(-1), REFRESH_TTL));
+                new JwtProperties(Duration.ofSeconds(-1), REFRESH_TTL), keyPair);
         String expiredToken = expiringService.generateAccessToken(42L, Role.USER);
 
         assertThrows(ExpiredJwtException.class, () -> jwtService.parse(expiredToken));
@@ -68,7 +85,7 @@ class JwtServiceImplTest {
     @Test
     void tokenSignedWithOtherKey_isRejected() {
         JwtServiceImpl otherService = new JwtServiceImpl(
-                new JwtProperties(randomSecret(), ACCESS_TTL, REFRESH_TTL));
+                new JwtProperties(ACCESS_TTL, REFRESH_TTL), generateKeyPair());
         String foreignToken = otherService.generateAccessToken(42L, Role.USER);
 
         assertThrows(SignatureException.class, () -> jwtService.parse(foreignToken));
@@ -82,9 +99,13 @@ class JwtServiceImplTest {
         assertFalse(jwtService.isValid(null));
     }
 
-    private static String randomSecret() {
-        byte[] bytes = new byte[32];
-        new SecureRandom().nextBytes(bytes);
-        return Base64.getEncoder().encodeToString(bytes);
+    private static KeyPair generateKeyPair() {
+        try {
+            KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+            generator.initialize(2048);
+            return generator.generateKeyPair();
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException(exception);
+        }
     }
 }
